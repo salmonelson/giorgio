@@ -1,0 +1,78 @@
+<UserControl x:Class="Giorgio.Controls.NoteListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Giorgio.Controls"
+             Focusable="False" Foreground="{Binding Foreground}" FontFamily="{Binding FontFamily}" FontSize="14">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Giorgio;component/Controls/WidgetStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <DockPanel Margin="10,10">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <Border DockPanel.Dock="Right" Background="{Binding Colors[CounterMark]}" CornerRadius="9" MinWidth="22" Padding="7,1" Margin="6,0,4,0"
+                    VerticalAlignment="Center" Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding Counter}" FontSize="12" FontWeight="Bold" Foreground="{Binding Colors[CounterNumber]}" HorizontalAlignment="Center" />
+            </Border>
+            <Grid>
+                <Button x:Name="TitleButton" Style="{StaticResource FlatButton}" Padding="4,2" Click="OnTitleClick" AutomationProperties.Name="Zmień nazwę listy">
+                    <TextBlock Text="{Binding Title}" Foreground="{Binding Colors[Header]}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                </Button>
+                <TextBox x:Name="TitleBox" Style="{StaticResource InlineEditor}" Visibility="Collapsed" FontSize="16" FontWeight="SemiBold" MaxLength="100"
+                         AutomationProperties.Name="Nazwa listy" />
+            </Grid>
+        </DockPanel>
+
+        <Grid DockPanel.Dock="Bottom" Margin="0,4,0,0">
+            <Button x:Name="AddButton" Style="{StaticResource FlatButton}" Padding="4,2" Click="OnAddClick" AutomationProperties.Name="Dodaj do listy">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="+" FontWeight="Bold" Margin="0,0,6,0" Foreground="{Binding Colors[Bullets]}" />
+                    <TextBlock Text="Dodaj" Opacity="0.65" />
+                </StackPanel>
+            </Button>
+            <TextBox x:Name="AddBox" Style="{StaticResource InlineEditor}" Visibility="Collapsed" MaxLength="500" AutomationProperties.Name="Nowa pozycja" />
+        </Grid>
+
+        <Grid>
+            <!-- Pasek leży na marginesie widgeta, więc jego pojawienie się nie zwęża tekstu. -->
+            <ScrollViewer x:Name="Scroller" Template="{StaticResource SlimScrollViewer}" VerticalScrollBarVisibility="Auto" Focusable="False"
+                          Margin="0,0,-10,0" Padding="0,0,10,0" ScrollChanged="OnScrollChanged">
+                <ItemsControl x:Name="List" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid x:Name="Row">
+                                <Button Style="{StaticResource FlatButton}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Text}"
+                                        Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                <DockPanel Margin="4,2,22,3" IsHitTestVisible="False">
+                                    <TextBlock Text="•" Margin="0,0,7,0" Foreground="{Binding DataContext.Colors[Bullets], RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                    <controls:StrikeText Text="{Binding Text}" IsStruck="{Binding IsDone}" />
+                                </DockPanel>
+                                <Button x:Name="RemoveButton" Style="{StaticResource FlatButton}" HorizontalAlignment="Right" HorizontalContentAlignment="Center"
+                                        Width="22" Visibility="Hidden" CommandParameter="{Binding}" AutomationProperties.Name="Usuń z listy"
+                                        Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                    <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
+                                </Button>
+                            </Grid>
+                            <DataTemplate.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsDone}" Value="True" />
+                                        <Condition Binding="{Binding IsMouseOver, ElementName=Row}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="RemoveButton" Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Text="Lista jest pusta" Opacity="0.7" TextWrapping="Wrap" TextAlignment="Center" IsHitTestVisible="False"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+        </Grid>
+    </DockPanel>
+</UserControl>

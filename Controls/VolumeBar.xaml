@@ -1,0 +1,47 @@
+<UserControl x:Class="Giorgio.Controls.VolumeBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Giorgio;component/Controls/WidgetStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <UserControl.Style>
+        <Style TargetType="UserControl">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasVolume}" Value="False">
+                    <Setter Property="Opacity" Value="0.35" />
+                    <Setter Property="IsEnabled" Value="False" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Style>
+    <Grid>
+        <Rectangle x:Name="Backdrop" />
+        <DockPanel>
+            <Button x:Name="MuteButton" DockPanel.Dock="Left" Style="{StaticResource FlatButton}" Padding="0" HorizontalContentAlignment="Center"
+                    FontFamily="Segoe MDL2 Assets" Content="{Binding VolumeGlyph}" Command="{Binding ToggleMuteCommand}" AutomationProperties.Name="Wycisz" />
+            <!-- Tło łapie mysz na całej wysokości, bo sam pasek jest cienki. -->
+            <Grid x:Name="Slider" Background="Transparent" Cursor="Hand" MouseLeftButtonDown="OnSliderMouseDown" MouseMove="OnSliderMouseMove"
+                  MouseLeftButtonUp="OnSliderMouseUp" SizeChanged="OnSliderSizeChanged" AutomationProperties.Name="Głośność">
+                <Rectangle x:Name="Track" VerticalAlignment="Center" />
+                <Rectangle x:Name="Bar" VerticalAlignment="Center" HorizontalAlignment="Left" Width="0" />
+                <Ellipse x:Name="Knob" Width="10" Height="10" VerticalAlignment="Center" HorizontalAlignment="Left" Fill="{Binding Fill, ElementName=Bar}">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Visibility" Value="Hidden" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMouseOver, ElementName=Slider}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+            </Grid>
+        </DockPanel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,15 @@
+<UserControl x:Class="Giorgio.Controls.EasingField"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Giorgio.Controls"
+             x:Name="Root" Focusable="False">
+    <StackPanel Margin="0,0,0,12">
+        <TextBlock Text="{Binding Label, ElementName=Root}" Margin="0,0,0,4" />
+        <DockPanel>
+            <controls:CurveEditor DockPanel.Dock="Right" Width="150" Height="150" Margin="12,0,0,0"
+                                  Curve="{Binding Curve, ElementName=Root}" />
+            <ListBox x:Name="PresetList" DisplayMemberPath="Label" SelectedValuePath="Value" VerticalAlignment="Top"
+                     SelectionChanged="OnPresetSelected" AutomationProperties.Name="{Binding Label, ElementName=Root}" />
+        </DockPanel>
+    </StackPanel>
+</UserControl>

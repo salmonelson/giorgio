@@ -1,0 +1,22 @@
+<UserControl x:Class="Giorgio.Controls.SliderField"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Giorgio.Controls"
+             x:Name="Root" Focusable="False" Margin="0,0,0,10">
+    <Grid DataContext="{Binding ElementName=Root}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="130" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="64" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <Slider Grid.Column="1" Margin="8,0" VerticalAlignment="Center"
+                Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding Value}"
+                IsSnapToTickEnabled="{Binding IsInteger}" TickFrequency="1"
+                SmallChange="{Binding Step}" LargeChange="{Binding Step}"
+                AutomationProperties.Name="{Binding Label}" />
+        <controls:NumberBox Grid.Column="2"
+                Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding Value}"
+                AutomationProperties.Name="{Binding Label}" />
+    </Grid>
+</UserControl>

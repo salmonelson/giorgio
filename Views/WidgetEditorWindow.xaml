@@ -1,0 +1,570 @@
+<Window x:Class="Giorgio.Views.WidgetEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Giorgio.Controls"
+        xmlns:models="clr-namespace:Giorgio.Models"
+        xmlns:vm="clr-namespace:Giorgio.ViewModels"
+        Title="{Binding WindowTitle}" Icon="/Assets/app.ico"
+        Width="1040" Height="700" MinWidth="860" MinHeight="520"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" FontSize="14">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#5F6368" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style x:Key="ErrorHint" TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+            <Setter Property="Foreground" Value="#B3261E" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="4,3" />
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="12,5" />
+        </Style>
+        <!-- Nazwa zwykłym pismem, bo w czcionkach z symbolami byłaby nieczytelna. -->
+        <DataTemplate x:Key="FontItem">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="12:45" FontFamily="{Binding Family}" FontSize="18" MaxHeight="28" Margin="16,0,4,0" />
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </DataTemplate>
+        <Style TargetType="ComboBox" x:Key="FontList" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="ItemsSource" Value="{Binding FontOptions}" />
+            <Setter Property="SelectedValuePath" Value="Name" />
+            <Setter Property="TextSearch.TextPath" Value="Name" />
+            <Setter Property="ItemTemplate" Value="{StaticResource FontItem}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="MaxDropDownHeight" Value="420" />
+            <!-- Czcionek bywa kilkaset, a próbki wszystkich naraz wczytywałyby się zauważalnie długo. -->
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel VirtualizationMode="Recycling" />
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ScrollViewer" x:Key="TabScroll">
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="440" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <TabControl SelectedIndex="{Binding SelectedTabIndex}">
+            <TabItem Header="Ogólne" Padding="10,5">
+                <ScrollViewer Style="{StaticResource TabScroll}">
+                    <StackPanel>
+                        <StackPanel Visibility="{Binding HasNameField, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Nazwa" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12"
+                                     AutomationProperties.Name="Nazwa" />
+                        </StackPanel>
+                        <TextBlock Text="Typ" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding TypeOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Type}" AutomationProperties.Name="Typ" />
+                        <TextBlock Text="Rozmiar (szerokość × wysokość)" Style="{StaticResource FieldLabel}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <controls:NumberBox Width="80" Value="{Binding WidthDip}" AutomationProperties.Name="Szerokość"
+                                Minimum="{x:Static vm:WidgetEditorViewModel.MinSizeDip}" Maximum="{x:Static vm:WidgetEditorViewModel.MaxSizeDip}" />
+                            <TextBlock Text="×" Margin="8,0" VerticalAlignment="Center" />
+                            <controls:NumberBox Width="80" Value="{Binding HeightDip}" AutomationProperties.Name="Wysokość"
+                                Minimum="{x:Static vm:WidgetEditorViewModel.MinSizeDip}" Maximum="{x:Static vm:WidgetEditorViewModel.MaxSizeDip}" />
+                        </StackPanel>
+                        <CheckBox Content="Zachowaj proporcje" IsChecked="{Binding LockAspectRatio}" Margin="0,0,0,16" />
+                        <controls:SliderField Label="Krycie (%)" Minimum="5" Maximum="100" Value="{Binding OpacityPercent}" />
+                        <StackPanel Visibility="{Binding IsComposed, Converter={StaticResource BoolToVisibility}}">
+                            <Separator Margin="0,4,0,14" />
+                            <CheckBox Content="Przezroczyste tło" IsChecked="{Binding IsBackgroundTransparent}" />
+                            <controls:ColorField Palette="{Binding Palette}" Label="Kolor tła" Color="{Binding BackgroundColor}"
+                                                 Visibility="{Binding HasBackgroundColor, Converter={StaticResource BoolToVisibility}}" />
+                            <CheckBox Content="Dopasuj kolor tła do okładki" IsChecked="{Binding MatchesBackgroundToCover}"
+                                      Visibility="{Binding CanMatchCover, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="Efekt" Style="{StaticResource FieldLabel}" Margin="0,6,0,4" />
+                            <ComboBox ItemsSource="{Binding EffectOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                      SelectedValue="{Binding Effect}" AutomationProperties.Name="Efekt" />
+                            <StackPanel Visibility="{Binding HasEffect, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Zakres efektu" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding EffectScopeOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          SelectedValue="{Binding EffectScope}" Margin="0,0,0,6" AutomationProperties.Name="Zakres efektu" />
+                                <controls:SliderField Label="Siła efektu (%)" Maximum="100" Value="{Binding EffectStrengthPercent}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Kształt" Padding="10,5" Visibility="{Binding IsComposed, Converter={StaticResource BoolToVisibility}}">
+                <ScrollViewer Style="{StaticResource TabScroll}">
+                    <StackPanel>
+                        <TextBlock Text="Rodzaj kształtu" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding ShapeOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding ShapeKind}" AutomationProperties.Name="Rodzaj kształtu" />
+
+                        <controls:SliderField Label="Zaokrąglenie" Maximum="200" Value="{Binding CornerRadius}"
+                            Visibility="{Binding IsRectangle, Converter={StaticResource BoolToVisibility}}" />
+                        <controls:SliderField Label="Liczba boków" Minimum="3" Maximum="16" IsInteger="True" Value="{Binding PolygonSides}"
+                            Visibility="{Binding IsPolygon, Converter={StaticResource BoolToVisibility}}" />
+                        <controls:SliderField Label="Liczba ramion" Minimum="3" Maximum="24" IsInteger="True" Value="{Binding StarPoints}"
+                            Visibility="{Binding IsStar, Converter={StaticResource BoolToVisibility}}" />
+                        <controls:SliderField Label="Promień wewnętrzny (%)" Minimum="5" Maximum="100" Value="{Binding StarInnerRadiusPercent}"
+                            Visibility="{Binding IsStar, Converter={StaticResource BoolToVisibility}}" />
+                        <controls:SliderField Label="Obrót (°)" Maximum="360" Value="{Binding ShapeRotation}"
+                            Visibility="{Binding HasShapeRotation, Converter={StaticResource BoolToVisibility}}" />
+
+                        <StackPanel Visibility="{Binding IsCustomPath, Converter={StaticResource BoolToVisibility}}">
+                            <WrapPanel DataContext="{Binding Path}" Margin="0,0,0,8">
+                                <Button Content="Dodaj punkt" Margin="0,0,8,6" Command="{Binding AddNodeCommand}" />
+                                <Button Content="Usuń punkt" Margin="0,0,8,6" Command="{Binding RemoveNodeCommand}" />
+                                <Button Content="{Binding SmoothButtonText}" Margin="0,0,0,6" Command="{Binding ToggleSmoothCommand}" />
+                                <Button Content="{Binding RestoreText}" Margin="0,0,0,6" Command="{Binding RestoreShapeCommand}" />
+                            </WrapPanel>
+                            <Expander Header="Ścieżka SVG (atrybut d)" Margin="0,0,0,10">
+                            <TextBox Text="{Binding PathData, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                                     AcceptsReturn="True" TextWrapping="Wrap" Height="110" FontFamily="Consolas"
+                                     VerticalScrollBarVisibility="Auto" Margin="0,8,0,0"
+                                     AutomationProperties.Name="Ścieżka SVG" />
+                            </Expander>
+                        </StackPanel>
+
+                        <StackPanel Visibility="{Binding IsUploadedSvg, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="Wybierz plik SVG…" HorizontalAlignment="Left" Margin="0,0,0,6" Click="OnUploadShapeClick" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding ShapeError}" Style="{StaticResource ErrorHint}" />
+                        <Button Content="Edytuj punkty tego kształtu" HorizontalAlignment="Left" Margin="0,0,0,10" Command="{Binding ConvertToPathCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCustomPath}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+
+                        <Separator Margin="0,4,0,14" />
+                        <controls:SliderField Label="Grubość obramowania" Maximum="40" Value="{Binding BorderThickness}" />
+                        <CheckBox Content="Dobierz kolor obramowania do obrazka" IsChecked="{Binding AutoBorderColor}" />
+                        <controls:ColorField Palette="{Binding Palette}" Label="Kolor obramowania" Color="{Binding BorderColor}"
+                                             Visibility="{Binding IsBorderColorManual, Converter={StaticResource BoolToVisibility}}" />
+                        <CheckBox Content="Cień" IsChecked="{Binding HasShadow}" />
+                        <TextBlock Text="Efekt po najechaniu myszą" Style="{StaticResource FieldLabel}" Margin="0,6,0,4" />
+                        <ComboBox ItemsSource="{Binding HoverOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding HoverEffect}" AutomationProperties.Name="Efekt po najechaniu myszą" />
+                        <CheckBox Content="Użyj przezroczystości z pliku SVG" IsChecked="{Binding UseOpacityMask}"
+                                  Visibility="{Binding IsUploadedSvg, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Elementy" Padding="10,5" Visibility="{Binding IsComposed, Converter={StaticResource BoolToVisibility}}">
+                <ScrollViewer Style="{StaticResource TabScroll}">
+                    <StackPanel>
+                        <WrapPanel>
+                            <Button Content="Dodaj obrazek…" Margin="0,0,8,8" Click="OnAddImageClick" />
+                            <Button Content="Dodaj pokaz slajdów…" Margin="0,0,8,8" Click="OnAddSlideshowClick" />
+                            <Button Content="Dodaj tekst" Margin="0,0,8,8" Command="{Binding Elements.AddTextCommand}" />
+                            <Button Content="Dodaj okładkę w tle" Margin="0,0,0,8" Command="{Binding Elements.AddCoverCommand}"
+                                    Visibility="{Binding IsMedia, Converter={StaticResource BoolToVisibility}}" />
+                        </WrapPanel>
+                        <ContentControl Focusable="False">
+                        <StackPanel DataContext="{Binding Elements}">
+                            <DockPanel Margin="0,0,0,6">
+                                <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0">
+                                    <Button Content="Wyżej" Margin="0,0,0,6" Command="{Binding MoveUpCommand}" />
+                                    <Button Content="Niżej" Margin="0,0,0,6" Command="{Binding MoveDownCommand}" />
+                                    <Button Content="Usuń" Command="{Binding RemoveCommand}" />
+                                </StackPanel>
+                                <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" MinHeight="98" MaxHeight="230"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Elementy widgeta">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name}" Margin="{Binding Indent}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+
+                            <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                                <Separator Margin="0,0,0,12" />
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="80" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Od lewej" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <controls:NumberBox Grid.Column="1" Value="{Binding X}" AutomationProperties.Name="Odległość od lewej krawędzi" />
+                                    <TextBlock Grid.Column="2" Text="Od góry" VerticalAlignment="Center" Margin="20,0,8,0" />
+                                    <controls:NumberBox Grid.Column="3" Value="{Binding Y}" AutomationProperties.Name="Odległość od górnej krawędzi" />
+                                    <TextBlock Grid.Row="1" Text="Szerokość" VerticalAlignment="Center" Margin="0,6,8,0" />
+                                    <controls:NumberBox Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Minimum="4" Value="{Binding Width}" AutomationProperties.Name="Szerokość elementu" />
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Wysokość" VerticalAlignment="Center" Margin="20,6,8,0" />
+                                    <controls:NumberBox Grid.Row="1" Grid.Column="3" Margin="0,6,0,0" Minimum="4" Value="{Binding Height}" AutomationProperties.Name="Wysokość elementu" />
+                                </Grid>
+                                <controls:SliderField Label="Obrót (°)" Minimum="-180" Maximum="180" Value="{Binding Rotation}" />
+                                <controls:SliderField Label="Krycie elementu (%)" Maximum="100" Value="{Binding OpacityPercent}"
+                                                      Visibility="{Binding IsElementSelected, Converter={StaticResource BoolToVisibility}}" />
+
+                                <CheckBox Content="Należy do tła" IsChecked="{Binding IsInBackground}"
+                                          Visibility="{Binding CanChooseBackground, Converter={StaticResource BoolToVisibility}}" />
+
+                                <StackPanel Visibility="{Binding IsPictureSelected, Converter={StaticResource BoolToVisibility}}">
+                                    <CheckBox Content="Odbij w poziomie" IsChecked="{Binding FlipHorizontal}" />
+                                    <CheckBox Content="Odbij w pionie" IsChecked="{Binding FlipVertical}" />
+                                </StackPanel>
+
+                                <StackPanel Visibility="{Binding IsTextSelected, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Tekst" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                                             MinHeight="30" MaxHeight="120" VerticalScrollBarVisibility="Auto" MaxLength="2000" Margin="0,0,0,6"
+                                             AutomationProperties.Name="Treść tekstu" />
+                                    <CheckBox Content="Może wychodzić poza widget" IsChecked="{Binding CanTextOverflow}" />
+                                    <TextBlock Text="Czcionka" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox Style="{StaticResource FontList}" SelectedValue="{Binding TextFont}" Margin="0,0,0,4" AutomationProperties.Name="Czcionka tekstu"
+                                              ItemsSource="{Binding DataContext.FontOptions, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                    <StackPanel Visibility="{Binding HasTextWeights, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="Grubość pisma" Style="{StaticResource FieldLabel}" />
+                                        <ComboBox ItemsSource="{Binding TextWeightOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding TextWeight}" AutomationProperties.Name="Grubość tekstu" />
+                                    </StackPanel>
+                                    <TextBlock Text="Wyrównanie tekstu" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox ItemsSource="{Binding AlignmentOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                              SelectedValue="{Binding TextAlignment}" AutomationProperties.Name="Wyrównanie napisu" />
+                                    <controls:ColorField Label="Kolor tekstu" Color="{Binding TextColor}"
+                                                         Palette="{Binding DataContext.Palette, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                </StackPanel>
+
+                                <StackPanel Visibility="{Binding IsSlideshowSelected, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Folder z obrazkami" Style="{StaticResource FieldLabel}" />
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Button DockPanel.Dock="Right" Content="Wybierz…" Margin="8,0,0,0" Click="OnBrowseSlideshowClick" />
+                                        <TextBox Text="{Binding Folder, UpdateSourceTrigger=PropertyChanged, Delay=400}"
+                                                 VerticalContentAlignment="Center" AutomationProperties.Name="Folder z obrazkami" />
+                                    </DockPanel>
+                                    <TextBlock Text="Zmieniaj obrazek co" Style="{StaticResource FieldLabel}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <controls:NumberBox Width="80" Minimum="0" Value="{Binding SlideInterval}" AutomationProperties.Name="Czas pokazywania obrazka" />
+                                        <ComboBox Width="110" Margin="8,0,0,0" ItemsSource="{Binding SlideUnitOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding SlideUnit}" AutomationProperties.Name="Jednostka czasu" />
+                                    </StackPanel>
+                                    <TextBlock Text="Przejście" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox ItemsSource="{Binding TransitionOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                              SelectedValue="{Binding Transition}" AutomationProperties.Name="Rodzaj przejścia" />
+                                    <controls:SliderField Label="Czas przejścia (s)" Step="0.1" Value="{Binding TransitionSeconds}"
+                                        Minimum="{x:Static models:WidgetElement.MinTransitionSeconds}" Maximum="{x:Static models:WidgetElement.MaxTransitionSeconds}"
+                                        Visibility="{Binding HasTransition, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+
+                                <StackPanel Visibility="{Binding IsPartSelected, Converter={StaticResource BoolToVisibility}}">
+                                    <CheckBox Content="Pokazuj tę część" IsChecked="{Binding IsPartVisible}" />
+                                    <StackPanel Visibility="{Binding CanAlignPart, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="Wyrównanie tekstu" Style="{StaticResource FieldLabel}" />
+                                        <ComboBox ItemsSource="{Binding AlignmentOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding PartAlignment}" AutomationProperties.Name="Wyrównanie tekstu" />
+                                    </StackPanel>
+                                    <controls:SliderField Label="Zaokrąglenie (%)" Maximum="100" Value="{Binding PartRoundingPercent}"
+                                                          Visibility="{Binding CanRoundPart, Converter={StaticResource BoolToVisibility}}" />
+                                    <StackPanel Visibility="{Binding CanColorPart, Converter={StaticResource BoolToVisibility}}">
+                                        <CheckBox Content="Własny kolor" IsChecked="{Binding HasOwnColor}" />
+                                        <controls:ColorField Label="Kolor części" Color="{Binding PartColor}"
+                                                             Palette="{Binding DataContext.Palette, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                             Visibility="{Binding HasOwnColor, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <WrapPanel Margin="0,4,0,0">
+                                    <Button Content="Wypełnij" Margin="0,0,8,6" Command="{Binding FillCommand}" />
+                                    <Button Content="Wyśrodkuj" Margin="0,0,8,6" Command="{Binding CenterCommand}" />
+                                    <Button Content="Oryginalne proporcje" Margin="0,0,8,6" Command="{Binding RestoreAspectCommand}" />
+                                    <Button Content="Ułóż automatycznie" Margin="0,0,8,6" Command="{Binding ArrangeAutomaticallyCommand}"
+                                            Visibility="{Binding IsContentSelected, Converter={StaticResource BoolToVisibility}}" />
+                                </WrapPanel>
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding IsMedia, Converter={StaticResource BoolToVisibility}}">
+                                <Separator Margin="0,8,0,12" />
+                                <TextBlock Text="Gotowy układ odtwarzacza" Style="{StaticResource FieldLabel}" />
+                                <WrapPanel>
+                                    <Button Content="Okładka obok" Margin="0,0,8,6" Command="{Binding UseWideLayoutCommand}" />
+                                    <Button Content="Okładka u góry" Margin="0,0,0,6" Command="{Binding UseTallLayoutCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </StackPanel>
+                        </ContentControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Treść" Padding="10,5" Visibility="{Binding HasContentTab, Converter={StaticResource BoolToVisibility}}">
+                <ScrollViewer Style="{StaticResource TabScroll}">
+                    <StackPanel>
+                        <StackPanel Visibility="{Binding IsCutout, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="Wybierz obrazek…" HorizontalAlignment="Left" Margin="0,0,0,8" Click="OnUploadCutoutClick" />
+                            <TextBlock Text="{Binding CutoutWarning}" Style="{StaticResource ErrorHint}" />
+                            <CheckBox Content="Odbij w poziomie" IsChecked="{Binding IsCutoutFlipped}" />
+                        </StackPanel>
+
+                        <StackPanel Visibility="{Binding IsClock, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Rodzaj zegara" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{Binding ClockStyleOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                      SelectedValue="{Binding ClockStyle}" AutomationProperties.Name="Rodzaj zegara" />
+                            <StackPanel Visibility="{Binding IsDigitalClock, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Format zegara" Style="{StaticResource FieldLabel}" />
+                                <ComboBox IsEditable="True" IsTextSearchEnabled="False" ItemsSource="{Binding ClockFormats}" Margin="0,0,0,4"
+                                          Text="{Binding ClockFormat, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Format zegara"
+                                          ToolTip="HH godzina, mm minuty, ss sekundy, d dzień, MMMM miesiąc, dddd dzień tygodnia" />
+                                <TextBlock Style="{StaticResource ErrorHint}" Text="Niepoprawny format."
+                                           Visibility="{Binding IsClockFormatInvalid, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding IsAnalogClock, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Oznaczenia na tarczy" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding DialMarkOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          SelectedValue="{Binding DialMarks}" AutomationProperties.Name="Oznaczenia na tarczy" />
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding HasClockFont, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Czcionka" Style="{StaticResource FieldLabel}" />
+                                <ComboBox Style="{StaticResource FontList}" SelectedValue="{Binding ClockFont}" Margin="0,0,0,4" AutomationProperties.Name="Czcionka" />
+                                <StackPanel Visibility="{Binding HasClockWeights, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Grubość pisma" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox ItemsSource="{Binding ClockWeightOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                              SelectedValue="{Binding ClockWeight}" AutomationProperties.Name="Grubość pisma" />
+                                </StackPanel>
+                            </StackPanel>
+                            <controls:ColorField Palette="{Binding Palette}" Label="Kolor zegara" Color="{Binding ClockColor}" />
+                            <StackPanel Visibility="{Binding IsAnalogClock, Converter={StaticResource BoolToVisibility}}">
+                                <CheckBox Content="Sekundnik" IsChecked="{Binding HasSecondHand}" />
+                                <controls:ColorField Palette="{Binding Palette}" Label="Kolor sekundnika" Color="{Binding SecondHandColor}"
+                                                     Visibility="{Binding HasSecondHand, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Visibility="{Binding IsMedia, Converter={StaticResource BoolToVisibility}}">
+                            <CheckBox Content="Podkład pod przyciskami" IsChecked="{Binding HasButtonsBack}" />
+                            <controls:ColorField Palette="{Binding Palette}" Label="Kolor podkładu przycisków" Color="{Binding ButtonsBackColor}"
+                                                 Visibility="{Binding HasButtonsBack, Converter={StaticResource BoolToVisibility}}" />
+                            <CheckBox Content="Podkład pod paskiem postępu" IsChecked="{Binding HasProgressBack}" />
+                            <controls:ColorField Palette="{Binding Palette}" Label="Kolor podkładu paska" Color="{Binding ProgressBackColor}"
+                                                 Visibility="{Binding HasProgressBack, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+
+                        <controls:GoogleCalendarBar DataContext="{Binding GoogleCalendar}" Margin="0,0,0,12"
+                                                    Visibility="{Binding DataContext.IsCalendar, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+
+                        <StackPanel Visibility="{Binding HasContentColors, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Czcionka" Style="{StaticResource FieldLabel}" />
+                            <ComboBox Style="{StaticResource FontList}" SelectedValue="{Binding ContentFont}" AutomationProperties.Name="Czcionka treści" />
+                            <controls:ColorField Palette="{Binding Palette}" Label="Kolor tekstu" Color="{Binding TextColor}" />
+                            <controls:ColorField Palette="{Binding Palette}" Label="Kolor wyróżnień" Color="{Binding AccentColor}" />
+                        </StackPanel>
+
+                        <ItemsControl ItemsSource="{Binding PartColors}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Width="32" Height="28" Padding="0" VerticalAlignment="Top" Command="{Binding ResetCommand}"
+                                                FontFamily="Segoe MDL2 Assets" Content="&#xE7A7;" ToolTip="Przywróć domyślny" AutomationProperties.Name="Przywróć domyślny kolor">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsOwn}" Value="False">
+                                                            <Setter Property="Visibility" Value="Hidden" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <controls:ColorField Label="{Binding Label}" Color="{Binding Color}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Akcja kliknięcia" Padding="10,5">
+                <ScrollViewer Style="{StaticResource TabScroll}">
+                    <StackPanel>
+                        <TextBlock Text="Po kliknięciu" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding ActionOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding ActionKind}" AutomationProperties.Name="Po kliknięciu" />
+                        <StackPanel Visibility="{Binding HasAction, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Visibility="{Binding HasPlainTarget, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Cel" Style="{StaticResource FieldLabel}" />
+                                <DockPanel Margin="0,0,0,6">
+                                    <Button DockPanel.Dock="Right" Content="Wybierz…" Margin="8,0,0,0" Click="OnBrowseTargetClick"
+                                            Visibility="{Binding CanBrowseTarget, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBox Text="{Binding ActionTarget, UpdateSourceTrigger=PropertyChanged}"
+                                             VerticalContentAlignment="Center" AutomationProperties.Name="Cel" />
+                                </DockPanel>
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding IsSpotifyAction, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Link ze Spotify albo nazwa do wyszukania" Style="{StaticResource FieldLabel}" />
+                                <DockPanel Margin="0,0,0,6">
+                                    <Button DockPanel.Dock="Right" Content="Wklej" Margin="8,0,0,0" Click="OnPasteSpotifyClick" />
+                                    <TextBox Text="{Binding ActionTarget, UpdateSourceTrigger=PropertyChanged}"
+                                             VerticalContentAlignment="Center" AutomationProperties.Name="Link ze Spotify" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding SpotifyDescription}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            </StackPanel>
+
+                            <TextBlock Text="Sposób uruchamiania" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{Binding TriggerOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                      SelectedValue="{Binding ActionTrigger}" AutomationProperties.Name="Sposób uruchamiania" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Animacje" Padding="10,5" Visibility="{Binding IsComposed, Converter={StaticResource BoolToVisibility}}">
+                <ScrollViewer Style="{StaticResource TabScroll}">
+                    <ContentControl Focusable="False">
+                    <StackPanel DataContext="{Binding Animations}">
+                        <DockPanel Margin="0,0,0,12">
+                            <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0">
+                                <Button Content="Dodaj" Margin="0,0,0,6" Command="{Binding AddCommand}" />
+                                <Button Content="Usuń" Margin="0,0,0,6" Command="{Binding RemoveCommand}" />
+                                <Button Content="Odtwórz" Command="{Binding PlayCommand}" />
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" MinHeight="98" MaxHeight="190"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Animacje widgeta">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+
+                        <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Uruchamianie" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{Binding TriggerOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                      SelectedValue="{Binding Trigger}" AutomationProperties.Name="Uruchamianie animacji" />
+                            <StackPanel Visibility="{Binding IsClick, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Powrót po (s)" Style="{StaticResource FieldLabel}" />
+                                <controls:NumberBox Width="80" HorizontalAlignment="Left" Margin="0,0,0,12" Value="{Binding HoldSeconds}"
+                                    Minimum="{x:Static models:AnimationConfig.MinHoldSeconds}" Maximum="{x:Static models:AnimationConfig.MaxHoldSeconds}"
+                                    AutomationProperties.Name="Powrót po sekundach" />
+                            </StackPanel>
+                            <TextBlock Text="Rodzaj" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{Binding KindOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                      SelectedValue="{Binding Kind}" AutomationProperties.Name="Rodzaj animacji" />
+
+                            <StackPanel Visibility="{Binding IsWidgetEffect, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Efekt" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding EffectOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          SelectedValue="{Binding Effect}" AutomationProperties.Name="Efekt animacji" />
+                                <controls:SliderField Label="Siła efektu (%)" Maximum="100" Value="{Binding EffectStrengthPercent}"
+                                                      Visibility="{Binding HasStrength, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Text="Zakres efektu" Style="{StaticResource FieldLabel}" />
+                                <ComboBox DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                          ItemsSource="{Binding EffectScopeOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          SelectedValue="{Binding EffectScope}" AutomationProperties.Name="Zakres efektu animacji" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding HasElement, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Element" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding ElementOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          SelectedValue="{Binding ElementId}" AutomationProperties.Name="Animowany element" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding IsMotion, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Ścieżka" Style="{StaticResource FieldLabel}" />
+                                <WrapPanel>
+                                    <Button Content="Dodaj punkt" Margin="0,0,8,6" Command="{Binding Motion.AddNodeCommand}" />
+                                    <Button Content="Usuń punkt" Margin="0,0,8,6" Command="{Binding Motion.RemoveNodeCommand}" />
+                                    <Button Content="{Binding Motion.SmoothButtonText}" Margin="0,0,8,6" Command="{Binding Motion.ToggleSmoothCommand}" />
+                                    <Button Content="Prosta linia" Margin="0,0,0,6" Command="{Binding ResetPathCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding IsElementChange, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Zmiana" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding ChangeOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          SelectedValue="{Binding Change}" AutomationProperties.Name="Zmiana elementu" />
+                                <controls:SliderField Label="Krycie docelowe (%)" Maximum="100" Value="{Binding TargetOpacityPercent}"
+                                                      Visibility="{Binding IsOpacity, Converter={StaticResource BoolToVisibility}}" />
+                                <controls:SliderField Label="Siła rozmycia (%)" Maximum="100" Value="{Binding BlurStrengthPercent}"
+                                                      Visibility="{Binding IsBlur, Converter={StaticResource BoolToVisibility}}" />
+                                <controls:SliderField Label="Wielkość docelowa (%)" Maximum="300" Value="{Binding TargetScalePercent}"
+                                                      Visibility="{Binding IsScale, Converter={StaticResource BoolToVisibility}}" />
+                                <controls:SliderField Label="Obrót (°)" Minimum="-360" Maximum="360" Value="{Binding RotationDegrees}"
+                                                      Visibility="{Binding IsRotation, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                            <Separator Margin="0,4,0,14" />
+                            <controls:SliderField Label="Czas trwania (s)" Step="0.1" Value="{Binding DurationSeconds}"
+                                Minimum="{x:Static models:AnimationConfig.MinDurationSeconds}" Maximum="{x:Static models:AnimationConfig.MaxDurationSeconds}" />
+                            <controls:EasingField Label="{Binding CurveLabel}" Curve="{Binding Curve}" />
+                            <controls:EasingField Label="Tempo powrotu" Curve="{Binding ReturnCurve}"
+                                                  Visibility="{Binding HasReturnCurve, Converter={StaticResource BoolToVisibility}}" />
+                            <CheckBox Content="Tak samo w obie strony" IsChecked="{Binding HasSameCurves}" />
+                        </StackPanel>
+                    </StackPanel>
+                    </ContentControl>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <Border Grid.Column="1" Margin="16,0,0,0" BorderBrush="#C4C7C5" BorderThickness="1">
+            <controls:WidgetPreviewCanvas />
+        </Border>
+
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,14,0,0">
+            <Border Background="#FDECEA" BorderBrush="#B3261E" BorderThickness="2" CornerRadius="4" Padding="14,10" Margin="0,0,0,12"
+                    Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <TextBlock Text="&#x26A0;" FontSize="22" Foreground="#B3261E" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding ErrorText}" Foreground="#7A1A14" FontSize="16" FontWeight="SemiBold"
+                               TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive" />
+                </DockPanel>
+            </Border>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Anuluj" IsCancel="True" MinWidth="90" Click="OnCancelClick" />
+                    <Button Content="Zastosuj" MinWidth="90" Margin="8,0,0,0" Command="{Binding ApplyCommand}" />
+                    <Button Content="Gotowe" IsDefault="True" MinWidth="90" Margin="8,0,0,0" Command="{Binding FinishCommand}" />
+                </StackPanel>
+                <ToggleButton Content="Podejrzyj zmiany" Padding="12,5" HorizontalAlignment="Left"
+                              IsChecked="{Binding IsDesktopPreviewEnabled}" />
+                <TextBlock Text="&#x2713; Zapisano" Foreground="#1E7B34" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,0,0"
+                           Visibility="{Binding IsSavedMessageVisible, Converter={StaticResource BoolToVisibility}}"
+                           AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </StackPanel>
+    </Grid>
+</Window>

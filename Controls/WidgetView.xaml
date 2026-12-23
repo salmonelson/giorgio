@@ -1,0 +1,64 @@
+<UserControl x:Class="Giorgio.Controls.WidgetView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Giorgio.Controls"
+             xmlns:vm="clr-namespace:Giorgio.ViewModels"
+             Background="{x:Null}" Focusable="False">
+    <UserControl.Resources>
+        <DataTemplate DataType="{x:Type vm:ClockContentViewModel}">
+            <controls:ClockView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:MediaPlayerContentViewModel}">
+            <controls:MediaPlayerView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:NoteListContentViewModel}">
+            <controls:NoteListView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CalendarContentViewModel}">
+            <controls:CalendarView />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- Efekt cienia jest na zewnętrznym elemencie, bo Clip obciąłby go razem z treścią. -->
+    <Grid x:Name="Frame">
+        <!-- Canvas nie przycina zawartości, a obramowanie wychodzi poza obszar treści. -->
+        <Canvas>
+            <Path x:Name="Outline" />
+        </Canvas>
+        <Grid x:Name="Host">
+            <Path x:Name="HitArea" />
+            <!--
+                Efekt obejmuje wszystko, co jest w scenie, razem z żywą treścią. Shader potrzebuje prostokąta dokładnie
+                w rozmiarze kształtu, a rozmycie także tego, co wystaje poza niego, stąd dwa osobne poziomy przycinania.
+            -->
+            <Canvas>
+                <Grid x:Name="ShaderHost">
+                    <Canvas x:Name="EffectBox" ClipToBounds="True" Background="#00FFFFFF">
+                        <Canvas x:Name="BlurHost">
+                            <Canvas x:Name="Scene">
+                                <Rectangle x:Name="Backdrop" IsHitTestVisible="False" />
+                                <Rectangle x:Name="IconsBackdrop" IsHitTestVisible="False" />
+                                <Rectangle x:Name="BackgroundFill" IsHitTestVisible="False" />
+                                <Canvas x:Name="ElementLayer" />
+                            </Canvas>
+                        </Canvas>
+                    </Canvas>
+                </Grid>
+                <Rectangle x:Name="Frost" IsHitTestVisible="False" />
+                <Rectangle x:Name="Gloss" IsHitTestVisible="False" />
+                <Rectangle x:Name="Grain" IsHitTestVisible="False" />
+                <!-- Elementy, które mają pozostać ostre, gdy efekt dotyczy samego tła. -->
+                <Canvas x:Name="SharpLayer" />
+            </Canvas>
+            <Border x:Name="ErrorPanel" Background="#E6402326" Visibility="Collapsed">
+                <StackPanel VerticalAlignment="Center" Margin="12">
+                    <TextBlock Text="&#x26A0;" FontSize="24" Foreground="#FFFFB4A9" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="White"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Grid>
+        <!-- Napisy, którym wolno wychodzić poza kształt. -->
+        <Canvas x:Name="OuterLayer" />
+    </Grid>
+</UserControl>

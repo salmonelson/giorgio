@@ -1,0 +1,12 @@
+bin/
+obj/
+dist/
+.vs/
+*.user
+
+# Dane klienta Google OAuth: każdy, kto buduje program, wstawia własne
+Assets/google-client*.json
+client_secret*.json
+
+# Kopia stron, które w repozytorium leżą w katalogu głównym
+website/

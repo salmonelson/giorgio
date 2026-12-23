@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <RootNamespace>Giorgio</RootNamespace>
+    <AssemblyName>Giorgio</AssemblyName>
+    <Version>1.0.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <!-- WFO0003 zaleca ustawianie DPI przez API WinForms; to aplikacja WPF, więc właściwym miejscem jest manifest. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <!-- UseWindowsForms + ImplicitUsings dodaje te przestrzenie globalnie; kolidują z System.Windows. -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="SharpVectors.Wpf" Version="1.8.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\Effects\*.ps" />
+    <EmbeddedResource Include="Assets\Demo\**\*.*" LogicalName="Demo.%(Filename)%(Extension)" />
+    <!-- Identyfikator aplikacji pobrany z Google Cloud. Bez niego wszystko poza Kalendarzem Google działa normalnie. -->
+    <EmbeddedResource Include="Assets\google-client.json" LogicalName="google-client.json" Condition="Exists('Assets\google-client.json')" />
+    <Resource Include="Assets\Fonts\**\*.ttf" />
+    <!-- Licencja OFL wymaga, żeby jej tekst był rozpowszechniany razem z czcionką. -->
+    <None Include="Assets\Fonts\**\OFL.txt" Link="licenses\fonts\%(RecursiveDir)OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

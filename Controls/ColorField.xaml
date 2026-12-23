@@ -1,0 +1,92 @@
+<UserControl x:Class="Giorgio.Controls.ColorField"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Giorgio.Controls"
+             x:Name="Root" Focusable="False" Margin="0,0,0,10">
+    <Grid DataContext="{Binding ElementName=Root}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="130" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Label}" Margin="0,4,0,0" TextWrapping="Wrap" />
+        <StackPanel Grid.Column="1" Margin="8,0,0,0">
+            <StackPanel Orientation="Horizontal">
+                <ToggleButton x:Name="PickerButton" Width="42" Height="28" ToolTip="Wybierz dowolny kolor"
+                              AutomationProperties.Name="Wybierz dowolny kolor">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border x:Name="Frame" BorderBrush="#808080" BorderThickness="1" CornerRadius="3" Background="White">
+                                <Border Background="{Binding Swatch}" CornerRadius="2" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Frame" Property="BorderBrush" Value="#1A73E8" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Frame" Property="BorderBrush" Value="#1A73E8" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+                <TextBox Text="{Binding Color, UpdateSourceTrigger=PropertyChanged}" Width="100" Margin="6,0,0,0"
+                         Padding="4,3" VerticalContentAlignment="Center" AutomationProperties.Name="{Binding Label}" />
+                <Button Width="32" Margin="6,0,0,0" Padding="0" Click="OnPickFromScreenClick"
+                        FontFamily="Segoe MDL2 Assets" FontSize="16" Content="&#xEF3C;"
+                        ToolTip="Pobierz kolor z dowolnego miejsca na ekranie" AutomationProperties.Name="Pobierz kolor z ekranu" />
+            </StackPanel>
+            <Popup IsOpen="{Binding IsChecked, ElementName=PickerButton}" StaysOpen="False"
+                   PlacementTarget="{Binding ElementName=PickerButton}" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True">
+                <Border Background="White" BorderBrush="#C4C7C5" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <controls:ColorPicker x:Name="Picker" SelectedColor="{Binding PickerColor, Mode=TwoWay}" />
+                </Border>
+            </Popup>
+            <TextBlock x:Name="InvalidText" Text="Wpisz kolor jako #RRGGBB lub #AARRGGBB." Foreground="#B3261E"
+                       TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
+            <StackPanel DataContext="{Binding Palette}">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <ItemsControl ItemsSource="{Binding Colors}" Margin="0,6,0,0" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Width="19" Height="22" Margin="0,0,4,4" Click="OnPresetClick"
+                                    ToolTip="{Binding}" AutomationProperties.Name="{Binding}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{Binding}" BorderThickness="1" BorderBrush="#808080" />
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding Message}" FontSize="12" Foreground="#5F6368" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Message}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <ComboBox ItemsSource="{Binding Options}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                          SelectedValue="{Binding Kind}" FontSize="12" Margin="0,2,0,0" HorizontalAlignment="Left" MinWidth="215"
+                          AutomationProperties.Name="Paleta kolorów" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>
